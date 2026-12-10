@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://illustrator-mcp.local/schemas/bridge_frames.schema.json",
+  "title": "Bridge frames: the WebSocket protocol between the service and the CEP panel",
+  "description": "One JSON object per WebSocket text message. Frame names and sizes come from transport.json; this file defines the fields. docs/BRIDGE_PROTOCOL.md states the rules. Checked against frames the Python bridge builds and frames the panel builds (tests/test_bridge_frames_schema.py).",
+  "$defs": {
+    "identity": {
+      "description": "An opaque identifier: a nonempty string of at most 256 UTF-16 code units, with no unpaired surrogate (the surrogate rule is checked by the receivers, not by this schema).",
+      "type": "string", "minLength": 1, "maxLength": 256
+    },
+    "optionalIdentity": {"anyOf": [{"$ref": "#/$defs/identity"}, {"type": "null"}]},
+    "requestId": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+    "revision": {"type": "integer", "minimum": 0},
+    "fileTransport": {
+      "description": "file-handoff-v1: the host writes the result to a request-owned file.",
+      "type": "object",
+      "required": ["handoff", "sessionId", "handoffDir", "fileName"],
+      "properties": {
+        "handoff": {"const": 1},
+        "sessionId": {"$ref": "#/$defs/identity"},
+        "hostSession": {"$ref": "#/$defs/optionalIdentity"},
+        "expectedDocumentId": {"$ref": "#/$defs/optionalIdentity"},
+        "handoffDir": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "fileName": {"type": "string", "pattern": "^r-[a-f0-9]{40}\\.json$"},
+        "bindingPrelude": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "evaluationEvidence": {
+      "type": "object",
+      "required": ["version", "panelSession", "kind", "originalCallback", "outstandingTransport"],
+      "properties": {
+        "version": {"const": 1},
+        "panelSession": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["callback", "refused"]},
+        "originalCallback": {"type": "boolean"},
+        "outstandingTransport": {"type": "array", "items": {
+          "type": "object", "required": ["evaluationId", "phase"],
+          "properties": {"evaluationId": {"type": "integer", "minimum": 1},
+                         "phase": {"enum": ["payload_read", "payload_release"]}},
+          "additionalProperties": false}}
+      },
+      "additionalProperties": false
+    },
+    "fileHandoffDescriptor": {
+      "description": "Exactly these nine fields; the result bytes are in the file, not the frame.",
+      "type": "object",
+      "required": ["version", "jobId", "requestId", "requestToken", "sessionId", "hostSession", "documentId",
+                   "fileName", "byteLength"],
+      "properties": {
+        "version": {"const": 1},
+        "jobId": {"$ref": "#/$defs/identity"},
+        "requestId": {"$ref": "#/$defs/requestId"},
+        "requestToken": {"$ref": "#/$defs/identity"},
+        "sessionId": {"$ref": "#/$defs/identity"},
+        "hostSession": {"$ref": "#/$defs/identity"},
+        "documentId": {"$ref": "#/$defs/identity"},
+        "fileName": {"type": "string", "pattern": "^r-[a-f0-9]{40}\\.json$"},
+        "byteLength": {"type": "integer", "minimum": 0, "maximum": 134217728}
+      },
+      "additionalProperties": false
+    },
+
+    "request": {
+      "description": "Service to panel: evaluate one script. Has no type field. The service always sends a file-handoff transport; a request without one (sent by services before 4.1) is answered with its result in the complete frame.",
+      "type": "object",
+      "required": ["id", "script"],
+      "not": {"required": ["type"]},
+      "properties": {
+        "id": {"$ref": "#/$defs/requestId"},
+        "script": {"type": "string", "minLength": 1},
+        "requestToken": {"$ref": "#/$defs/optionalIdentity"},
+        "jobId": {"$ref": "#/$defs/optionalIdentity"},
+        "connectionGeneration": {"type": "integer", "minimum": 0},
+        "executionEvidenceVersion": {"const": 1},
+        "effects": {
+          "type": "object", "required": ["budget"],
+          "properties": {"budget": {"type": "integer", "minimum": 1}, "tag": {"type": "integer", "minimum": 1}},
+          "additionalProperties": false
+        },
+        "transport": {"$ref": "#/$defs/fileTransport"},
+        "streaming": {"type": "boolean"},
+        "command": {"type": "object"},
+        "trace_id": {"type": "string"}
+      },
+      "if": {"required": ["transport"]},
+      "then": {"properties": {"requestToken": {"$ref": "#/$defs/identity"}, "jobId": {"$ref": "#/$defs/identity"}},
+               "required": ["requestToken", "jobId"]},
+      "additionalProperties": false
+    },
+    "completion_ack": {
+      "description": "Service to panel: receipt of a completion, accepted or not. Echoes the evaluation revision.",
+      "type": "object",
+      "required": ["type", "requestToken"],
+      "properties": {
+        "type": {"const": "completion_ack"},
+        "requestToken": {"$ref": "#/$defs/identity"},
+        "evaluationRevision": {"$ref": "#/$defs/revision"}
+      },
+      "additionalProperties": false
+    },
+    "control_status_request": {
+      "description": "Service to panel: report callback accounting. Never evaluates anything.",
+      "type": "object",
+      "required": ["type", "controlToken"],
+      "properties": {"type": {"const": "control_status_request"}, "controlToken": {"$ref": "#/$defs/identity"}},
+      "additionalProperties": false
+    },
+
+    "heartbeat": {
+      "description": "Panel to service: on connect, after each completion or ACK, and on the controller's interval.",
+      "type": "object",
+      "required": ["type", "busy", "activeRequestId", "uptimeMs", "panelSession", "capabilities"],
+      "properties": {
+        "type": {"const": "heartbeat"},
+        "busy": {"type": "boolean"},
+        "activeRequestId": {"anyOf": [{"$ref": "#/$defs/requestId"}, {"type": "null"}]},
+        "uptimeMs": {"type": "number", "minimum": 0},
+        "panelSession": {"type": "string", "minLength": 1},
+        "capabilities": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      },
+      "additionalProperties": false
+    },
+    "complete": {
+      "description": "Panel to service: the outcome of one request, or a busy refusal (error starts with BUSY:, no command or duration). Retained by the panel until acknowledged and replayed on every connect.",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": {"const": "complete"},
+        "id": {"$ref": "#/$defs/requestId"},
+        "command": {"type": "string"},
+        "result": true,
+        "error": {"type": "string"},
+        "payloadError": {"type": "string"},
+        "duration": {"type": "number", "minimum": 0},
+        "requestToken": {"$ref": "#/$defs/optionalIdentity"},
+        "jobId": {"$ref": "#/$defs/optionalIdentity"},
+        "connectionGeneration": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+        "fileHandoff": {"$ref": "#/$defs/fileHandoffDescriptor"},
+        "evaluationEvidence": {"$ref": "#/$defs/evaluationEvidence"},
+        "evaluationRevision": {"$ref": "#/$defs/revision"}
+      },
+      "additionalProperties": false
+    },
+    "progress": {
+      "description": "Panel to service: advisory progress of a streaming request. Never completion evidence.",
+      "type": "object",
+      "required": ["type", "id", "index"],
+      "properties": {
+        "type": {"const": "progress"},
+        "id": {"$ref": "#/$defs/requestId"},
+        "requestToken": {"$ref": "#/$defs/optionalIdentity"},
+        "index": {"type": "integer", "minimum": 0},
+        "total": {"type": "integer", "minimum": 0},
+        "message": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "control_status_response": {
+      "description": "Panel to service: callback accounting. Never completion evidence; never releases admission.",
+      "type": "object",
+      "required": ["type", "controlToken", "snapshot"],
+      "properties": {
+        "type": {"const": "control_status_response"},
+        "controlToken": {"$ref": "#/$defs/identity"},
+        "snapshot": {
+          "type": "object",
+          "required": ["version", "panelSession", "busy", "requests"],
+          "properties": {
+            "version": {"const": 1},
+            "panelSession": {"type": "string", "minLength": 1},
+            "busy": {"type": "boolean"},
+            "automaticRecovery": {"type": "string"},
+            "manualRecovery": {"type": "string"},
+            "truncated": {"type": "boolean"},
+            "requests": {"type": "array", "maxItems": 128, "items": {"type": "object"}}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "serviceToPanel": ["request", "completion_ack", "control_status_request"],
+  "panelToService": ["heartbeat", "complete", "progress", "control_status_response"]
+}

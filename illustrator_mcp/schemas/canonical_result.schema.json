@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "illustrator://schema/result",
+  "x-schema-version": "1.2",
+  "$defs": {
+    "Effects": {
+      "description": "What is known to have changed in the document.\n\n``complete`` is the important field: it says whether this list is the whole\nstory. A raw script's effects are never complete \u2014 nothing inspects an\narbitrary script to find out what it touched \u2014 so it must not be presented\nas an exhaustive account.",
+      "properties": {
+        "created": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Created",
+          "type": "array"
+        },
+        "modified": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Modified",
+          "type": "array"
+        },
+        "deleted": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Deleted",
+          "type": "array"
+        },
+        "complete": {
+          "default": false,
+          "description": "True only when these lists are known to be exhaustive. False for raw scripts and for any job whose outcome is unknown.",
+          "title": "Complete",
+          "type": "boolean"
+        },
+        "unidentified": {
+          "default": 0,
+          "description": "Changed items observed without an MCP ID: counted, not listed.",
+          "minimum": 0,
+          "title": "Unidentified",
+          "type": "integer"
+        },
+        "observedBy": {
+          "anyOf": [
+            {
+              "const": "snapshot",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "'snapshot' when a raw script's effects come from a before/after comparison of a fixed set of properties; empty lists then mean no change was seen in those properties, not that none was tracked.",
+          "title": "Observedby"
+        },
+        "coverageReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coveragereason"
+        },
+        "coverage": {
+          "enum": [
+            "exhaustive",
+            "partial",
+            "untracked"
+          ],
+          "readOnly": true,
+          "title": "Coverage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coverage"
+      ],
+      "title": "Effects",
+      "type": "object"
+    },
+    "ExecutionStatus": {
+      "description": "Did the requested work happen?",
+      "enum": [
+        "succeeded",
+        "failed",
+        "partial",
+        "unknown"
+      ],
+      "title": "ExecutionStatus",
+      "type": "string"
+    },
+    "Recovery": {
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/RecoveryStatus",
+          "default": "not_requested"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/RecoveryAttempt"
+          },
+          "title": "Attempts",
+          "type": "array"
+        }
+      },
+      "title": "Recovery",
+      "type": "object"
+    },
+    "RecoveryAttempt": {
+      "description": "One producer's recovery outcome, retained at its original scope.",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/RecoveryStatus"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "requested": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested"
+        },
+        "detail": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "RecoveryAttempt",
+      "type": "object"
+    },
+    "RecoveryStatus": {
+      "enum": [
+        "not_requested",
+        "not_needed",
+        "unsupported",
+        "restored",
+        "partial",
+        "failed",
+        "unknown"
+      ],
+      "title": "RecoveryStatus",
+      "type": "string"
+    },
+    "ToolError": {
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Suggestions",
+          "type": "array"
+        },
+        "nextStep": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nextstep"
+        },
+        "details": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Details"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operation"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ToolError",
+      "type": "object"
+    },
+    "Truncation": {
+      "description": "Detail that was withheld, and how to get it.",
+      "properties": {
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        },
+        "notes": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "retrieval_hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieval Hint"
+        }
+      },
+      "title": "Truncation",
+      "type": "object"
+    },
+    "Verification": {
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/VerificationStatus",
+          "default": "not_requested"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        }
+      },
+      "title": "Verification",
+      "type": "object"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "not_requested",
+        "passed",
+        "failed",
+        "unavailable",
+        "review_required"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "description": "The single result shape every migrated tool returns.",
+  "properties": {
+    "schemaVersion": {
+      "default": "1.2",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "execution": {
+      "$ref": "#/$defs/ExecutionStatus"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    },
+    "jobId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Jobid"
+    },
+    "data": {
+      "anyOf": [
+        {},
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data"
+    },
+    "effects": {
+      "$ref": "#/$defs/Effects"
+    },
+    "verification": {
+      "$ref": "#/$defs/Verification"
+    },
+    "recovery": {
+      "$ref": "#/$defs/Recovery"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ToolError"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "diagnostics": {
+      "additionalProperties": true,
+      "title": "Diagnostics",
+      "type": "object"
+    },
+    "truncation": {
+      "$ref": "#/$defs/Truncation"
+    },
+    "ok": {
+      "default": true,
+      "title": "Ok",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "execution",
+    "tool"
+  ],
+  "title": "CanonicalResult",
+  "type": "object"
+}

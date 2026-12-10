@@ -1,0 +1,12 @@
+{
+  "jobIdPattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+  "service": {
+    "retentionSeconds": 900,
+    "maxRecords": 500,
+    "maxQueueDepth": 32
+  },
+  "host": {
+    "retentionSeconds": 900,
+    "maxRecords": 100
+  }
+}

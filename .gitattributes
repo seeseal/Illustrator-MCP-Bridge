@@ -1,0 +1,7 @@
+# LF everywhere, so the macOS installer and scripts run as checked out.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.ai binary
+*.ico binary
+*.pdf binary

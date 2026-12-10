@@ -1,0 +1,13 @@
+{
+  "frames": {
+    "complete": "complete",
+    "progress": "progress",
+    "ack": "completion_ack",
+    "heartbeat": "heartbeat"
+  },
+  "fileHandoff": {
+    "capability": "file-handoff-v1",
+    "version": 1,
+    "maxBytes": 134217728
+  }
+}

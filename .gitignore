@@ -1,0 +1,45 @@
+# Local configuration and secrets
+/cep-extension/.debug
+connection.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+node_modules/
+*.log
+.coverage*
+htmlcov/
+.pytest_cache/
+.pytest_tmp*/
+.review-*/
+.tmp/
+outputs/
+# Internal development material (the public guides in docs/ are published)
+/docs/*
+!/docs/INSTALL.md
+!/docs/SDK.md
+!/docs/HTTP_API.md
+!/docs/CAPABILITIES.md
+/cep-extension/tests/
+/tests_jsx/
+/living test/
+/scripts/
+/uxp-plugin/
+.agent/
+.agents/
+.claude/
+.Claude/
+.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

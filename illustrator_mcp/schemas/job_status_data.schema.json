@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "illustrator://schema/job-status-data",
+  "x-schema-version": "1.0",
+  "title": "illustrator_job_status: result.data",
+  "description": "Describes the data of an illustrator_job_status result as tools/_job_reconciliation.py builds it on 2026-11-19 (Rust SDK plan, R1). It describes; it does not constrain the service. Clients read data.job.status for the job's state and never result.execution, which says only whether the lookup ran. No-record and a retained unknown record both report job.status 'unknown'; the no-record case has only jobId, status and detail.",
+  "type": "object",
+  "additionalProperties": true,
+  "anyOf": [
+    {"$ref": "#/$defs/Inspection"},
+    {"$ref": "#/$defs/Acknowledgement"},
+    {"$ref": "#/$defs/ExportFinalization"},
+    {"$ref": "#/$defs/RetiredProbe"}
+  ],
+  "$defs": {
+    "JobState": {
+      "description": "JobStatus in execution/coordinator.py. cancelled: refused or cancelled before it started; nothing ran (S18).",
+      "enum": ["queued", "running", "succeeded", "failed", "unknown", "cancelled"]
+    },
+    "Job": {
+      "description": "The coordinator's record (JobRecord.to_dict), or for an ID it holds no record of, {jobId, status: 'unknown', detail}.",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["jobId", "status"],
+      "properties": {
+        "jobId": {"type": "string"},
+        "status": {"$ref": "#/$defs/JobState"},
+        "detail": {"type": "string", "description": "Present for an ID with no record."},
+        "digest": {"type": ["string", "null"]},
+        "documentTarget": {"type": ["string", "null"]},
+        "requestToken": {"type": ["string", "null"]},
+        "requestConnectionGeneration": {"type": ["integer", "null"]},
+        "label": {"type": ["string", "null"]},
+        "connectionGeneration": {"type": ["integer", "null"]},
+        "awaitingHost": {"type": "boolean", "description": "A host request is unresolved for this job."},
+        "awaitingHostSeconds": {"type": "number"},
+        "blocked": {"type": "boolean"},
+        "blockedHint": {"type": "string"},
+        "evaluationEvidence": {},
+        "trustedProbe": {},
+        "probeRetired": {"type": "boolean"},
+        "effects": {},
+        "error": {},
+        "hostSessionEpoch": {"type": ["string", "null"]},
+        "outcomeSource": {
+          "type": ["string", "null"],
+          "description": "Where the outcome came from, e.g. direct_response, late_host_callback, host_ledger."
+        },
+        "durationMs": {"type": ["integer", "null"]},
+        "clientSession": {"type": "string"},
+        "result": {"description": "The retained canonical result, absent with detail 'summary'."},
+        "exportFiles": {"type": "object"},
+        "nextStep": {"type": "object"},
+        "openedDocument": {"type": "object"},
+        "journal": {"type": "object"},
+        "panelControl": {}
+      }
+    },
+    "Reconciliation": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "description": "not_attempted: the local record answers (active job, late completion, context history). already_settled: a direct response settled it. unavailable: no host query was possible now (host_busy, host_request_unresolved); ask again later. reconciled / unknown: the host ledger was asked. conflict: the host record disagrees with the local one.",
+          "enum": ["not_attempted", "already_settled", "unavailable", "reconciled", "unknown", "conflict"]
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "Service reasons: late_host_completion_retained, host_request_unresolved, context_history_retained, job_is_still_active_locally, host_busy, host_phase_only (the host ledger proves a step ran but the job had later server steps: see lastHostPhase), host_record_incomplete. With status 'unknown' the reason comes from the host (e.g. expired_or_never_submitted, host_unavailable): an open set."
+        },
+        "source": {"type": ["string", "null"]},
+        "blockingJobId": {"type": "string"},
+        "activeRequestId": {},
+        "busyForSeconds": {"type": "number", "description": "With reason host_busy: how long the panel has reported the active request as running. From about a minute on, detail says what that may mean and how to recover."},
+        "detail": {"type": ["string", "null"]},
+        "lastHostPhase": {"type": "object", "description": "With reason host_phase_only: the last host step the ledger finalized (index, name, status)."},
+        "replayed": {"const": false}
+      }
+    },
+    "Inspection": {
+      "type": "object",
+      "required": ["job", "reconciliation"],
+      "properties": {
+        "job": {"$ref": "#/$defs/Job"},
+        "reconciliation": {"$ref": "#/$defs/Reconciliation"},
+        "host": {"description": "The host ledger's answer, present when it was asked."}
+      }
+    },
+    "Acknowledgement": {
+      "type": "object",
+      "required": ["job", "acknowledgement", "replayed"],
+      "properties": {
+        "job": {"$ref": "#/$defs/Job"},
+        "acknowledgement": {"type": "object", "required": ["status"]},
+        "replayed": {"const": false}
+      }
+    },
+    "ExportFinalization": {
+      "type": "object",
+      "required": ["exportFiles", "replayed", "finalized", "pending"],
+      "properties": {
+        "exportFiles": {"type": "object"},
+        "replayed": {"const": false},
+        "finalized": {"type": "boolean"},
+        "pending": {"type": "array"}
+      }
+    },
+    "RetiredProbe": {
+      "type": "object",
+      "required": ["job", "readinessAttempt", "blocking", "replayed"],
+      "properties": {
+        "job": {"$ref": "#/$defs/Job"},
+        "readinessAttempt": {},
+        "blocking": {},
+        "replayed": {"const": false}
+      }
+    }
+  }
+}

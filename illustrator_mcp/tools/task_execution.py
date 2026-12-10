@@ -1,0 +1,90 @@
+"""Compatibility facade for task inputs and registered execution workflows.
+
+Implementation ownership lives in task_models, _task_workflow,
+_job_reconciliation and _boolean_workflow. Existing imports remain available;
+test doubles patch the defining workflow module.
+"""
+
+from illustrator_mcp.tools.task_models import (
+    CreateBatchOperation,
+    CreateMultiByRefOperation,
+    CreateMultiOperation,
+    CreatePilotOperation,
+    DeletePilotOperation,
+    ElementModifyOperation,
+    ElementReplaceOperation,
+    ExecuteTaskInput,
+    JobStatusInput,
+    MAX_REQUEST_DEPTH,
+    MAX_REQUEST_ITEMS,
+    MAX_REQUEST_OPERATIONS,
+    MAX_REQUEST_POINTS,
+    MeasurePilotOperation,
+    OpacityPilotOperation,
+    PathBooleanInput,
+    PilotOperation,
+    StructuredPilotBatch,
+    _BATCH_ARRAY_KEYS,
+    _BATCH_INSTANCE_KEYS,
+    _BATCH_ITEM_COMMON,
+    _BATCH_ITEM_KEYS,
+    _BATCH_ITEM_KEYS_BY_TYPE,
+    _BATCH_TEMPLATE_COMMON,
+    _BATCH_TEMPLATE_KEYS,
+    _BATCH_TEMPLATE_KEYS_BY_TYPE,
+    _BooleanSelector,
+    _ContractOperation,
+    _CreateBatchParams,
+    _CreateMultiByRefParams,
+    _CreateMultiParams,
+    _CreatePilotParams,
+    _ELLIPSE_DEFAULT_RADIUS,
+    _ElementModifyParams,
+    _ElementReplaceParams,
+    _NoParams,
+    _OpacityPilotParams,
+    _PilotOperationBase,
+    _batch_operation_models,
+    _batch_operation_names,
+    _check_request_limits,
+    _ellipse_to_centre,
+    _generated_vertex_count,
+    _is_field,
+    _normalise_batch_spec,
+    _normalize_operation_payload,
+    _point_count,
+    _preprocess_element_create,
+    _rename,
+    _uncontracted_params,
+    _unknown_param_error,
+    _validate_guard,
+)
+
+from illustrator_mcp.tools._task_workflow import (
+    _OP_DATA_BUDGET_BYTES,
+    _TASK_NAME,
+    _TEMPLATES_DIR,
+    _dedup_warnings,
+    _execute_task_impl,
+    _jsx_template_cache,
+    _load_jsx_template,
+    _op_level_warnings,
+    _taskreport_first_error,
+    _with_operation_index,
+    illustrator_execute_task,
+)
+
+from illustrator_mcp.tools._job_reconciliation import (
+    _JOB_STATUS_NAME,
+    illustrator_job_status,
+)
+
+from illustrator_mcp.tools._boolean_workflow import (
+    _BOOL_NAME,
+    _ORIGINALS_PRESERVED,
+    _ORIGINALS_UNCERTAIN,
+    _delete_boolean_originals,
+    _host_payload,
+    _path_boolean_impl,
+    illustrator_path_boolean,
+)
